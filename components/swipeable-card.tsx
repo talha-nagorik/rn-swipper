@@ -1,7 +1,7 @@
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Card } from '@/types/card';
-import React from 'react';
+import React, { forwardRef, useCallback, useImperativeHandle } from 'react';
 import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -27,14 +27,20 @@ interface SwipeableCardProps {
   isActive: boolean;
 }
 
-export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
+export interface SwipeableCardRef {
+  swipeLeft: () => void;
+  swipeRight: () => void;
+  swipeTop: () => void;
+}
+
+export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCardProps>(({
   card,
   onSwipeLeft,
   onSwipeRight,
   onSwipeTop,
   index,
   isActive,
-}) => {
+}, ref) => {
   const colorScheme = useColorScheme() ?? 'light';
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
@@ -49,6 +55,54 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
   const likeText = Colors[colorScheme].likeText;
   const dislikeText = Colors[colorScheme].dislikeText;
   const superLikeColor = '#4A90E2'; // Blue for super like
+
+  const performSwipeTop = useCallback(() => {
+    translateY.value = withSpring(-SCREEN_HEIGHT * 1.5, {
+      damping: 20,
+      stiffness: 90,
+    });
+    translateX.value = withSpring(0, {
+      damping: 20,
+      stiffness: 90,
+    });
+    if (onSwipeTop) {
+      scheduleOnRN(onSwipeTop);
+    }
+  }, [onSwipeTop, translateX, translateY]);
+
+  const performSwipeLeft = useCallback(() => {
+    translateX.value = withSpring(-SCREEN_WIDTH * 1.5, {
+      damping: 20,
+      stiffness: 90,
+    });
+    translateY.value = withSpring(0, {
+      damping: 20,
+      stiffness: 90,
+    });
+    if (onSwipeLeft) {
+      scheduleOnRN(onSwipeLeft);
+    }
+  }, [onSwipeLeft, translateX, translateY]);
+
+  const performSwipeRight = useCallback(() => {
+    translateX.value = withSpring(SCREEN_WIDTH * 1.5, {
+      damping: 20,
+      stiffness: 90,
+    });
+    translateY.value = withSpring(0, {
+      damping: 20,
+      stiffness: 90,
+    });
+    if (onSwipeRight) {
+      scheduleOnRN(onSwipeRight);
+    }
+  }, [onSwipeRight, translateX, translateY]);
+
+  useImperativeHandle(ref, () => ({
+    swipeLeft: performSwipeLeft,
+    swipeRight: performSwipeRight,
+    swipeTop: performSwipeTop,
+  }), [performSwipeLeft, performSwipeRight, performSwipeTop]);
 
   const panGesture = Gesture.Pan()
     .enabled(isActive)
@@ -74,35 +128,11 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
       const shouldSwipeTop = event.translationY < SWIPE_UP_THRESHOLD && Math.abs(event.translationY) > Math.abs(event.translationX) * 0.5;
 
       if (shouldSwipeTop && onSwipeTop) {
-        translateY.value = withSpring(-SCREEN_HEIGHT * 1.5, {
-          damping: 20,
-          stiffness: 90,
-        });
-        translateX.value = withSpring(event.translationX, {
-          damping: 20,
-          stiffness: 90,
-        });
-        scheduleOnRN(onSwipeTop);
+        performSwipeTop();
       } else if (shouldSwipeLeft && onSwipeLeft) {
-        translateX.value = withSpring(-SCREEN_WIDTH * 1.5, {
-          damping: 20,
-          stiffness: 90,
-        });
-        translateY.value = withSpring(event.translationY, {
-          damping: 20,
-          stiffness: 90,
-        });
-        scheduleOnRN(onSwipeLeft);
+        performSwipeLeft();
       } else if (shouldSwipeRight && onSwipeRight) {
-        translateX.value = withSpring(SCREEN_WIDTH * 1.5, {
-          damping: 20,
-          stiffness: 90,
-        });
-        translateY.value = withSpring(event.translationY, {
-          damping: 20,
-          stiffness: 90,
-        });
-        scheduleOnRN(onSwipeRight);
+        performSwipeRight();
       } else {
         translateX.value = withSpring(0, {
           damping: 20,
@@ -272,7 +302,7 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
       </Animated.View>
     </GestureDetector>
   );
-});
+}));
 
 SwipeableCard.displayName = 'SwipeableCard';
 
