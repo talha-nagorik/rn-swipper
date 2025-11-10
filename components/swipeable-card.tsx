@@ -47,14 +47,18 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
   const isGestureActive = useSharedValue(false);
 
   const cardBackground = Colors[colorScheme].cardBackground;
-  const cardBorder = Colors[colorScheme].cardBorder;
   const cardText = Colors[colorScheme].cardText;
   const cardSubtext = Colors[colorScheme].cardSubtext;
+  const cardGlow = Colors[colorScheme].cardGlow;
   const likeIndicator = Colors[colorScheme].likeIndicator;
   const dislikeIndicator = Colors[colorScheme].dislikeIndicator;
+  const superLikeIndicator = Colors[colorScheme].superLikeIndicator;
   const likeText = Colors[colorScheme].likeText;
   const dislikeText = Colors[colorScheme].dislikeText;
-  const superLikeColor = '#4A90E2'; // Blue for super like
+  const superLikeText = Colors[colorScheme].superLikeText;
+  const likeGlow = Colors[colorScheme].likeGlow;
+  const dislikeGlow = Colors[colorScheme].dislikeGlow;
+  const superLikeGlow = Colors[colorScheme].superLikeGlow;
 
   const performSwipeTop = useCallback(() => {
     translateY.value = withSpring(-SCREEN_HEIGHT * 1.5, {
@@ -170,6 +174,14 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
         )
       : 0.95 - index * 0.05;
 
+    // Subtle glow intensity based on gesture
+    const glowOpacity = interpolate(
+      maxTranslation,
+      [0, SWIPE_THRESHOLD],
+      [0.15, 0.3],
+      Extrapolation.CLAMP
+    );
+
     return {
       transform: [
         { translateX: translateX.value },
@@ -178,6 +190,7 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
         { scale },
       ],
       opacity: isActive ? opacity : 1 - index * 0.1,
+      shadowOpacity: isActive ? 0.2 + glowOpacity * 0.15 : 0.15,
     };
   });
 
@@ -192,13 +205,21 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
     const scale = interpolate(
       translateX.value,
       [0, SWIPE_THRESHOLD],
-      [0.5, 1],
+      [0.5, 1.1],
+      Extrapolation.CLAMP
+    );
+
+    const glowIntensity = interpolate(
+      translateX.value,
+      [0, SWIPE_THRESHOLD],
+      [0, 1],
       Extrapolation.CLAMP
     );
 
     return {
       opacity,
       transform: [{ scale }],
+      shadowOpacity: 0.2 + glowIntensity * 0.3,
     };
   });
 
@@ -213,13 +234,21 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
     const scale = interpolate(
       translateX.value,
       [-SWIPE_THRESHOLD, 0],
-      [1, 0.5],
+      [1.1, 0.5],
+      Extrapolation.CLAMP
+    );
+
+    const glowIntensity = interpolate(
+      translateX.value,
+      [-SWIPE_THRESHOLD, 0],
+      [1, 0],
       Extrapolation.CLAMP
     );
 
     return {
       opacity,
       transform: [{ scale }],
+      shadowOpacity: 0.2 + glowIntensity * 0.3,
     };
   });
 
@@ -234,15 +263,32 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
     const scale = interpolate(
       translateY.value,
       [SWIPE_UP_THRESHOLD, 0],
-      [1, 0.5],
+      [1.1, 0.5],
+      Extrapolation.CLAMP
+    );
+
+    const glowIntensity = interpolate(
+      translateY.value,
+      [SWIPE_UP_THRESHOLD, 0],
+      [1, 0],
       Extrapolation.CLAMP
     );
 
     return {
       opacity,
       transform: [{ scale }],
+      shadowOpacity: 0.25 + glowIntensity * 0.25,
     };
   });
+
+  // Create glassmorphism background - blend card color with glass effect
+  const getCardBackground = () => {
+    if (card.color) {
+      // If card has a color, use it with glassmorphism overlay
+      return card.color;
+    }
+    return cardBackground;
+  };
 
   return (
     <GestureDetector gesture={panGesture}>
@@ -250,13 +296,16 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
         style={[
           styles.card,
           {
-            backgroundColor: card.color || cardBackground,
-            borderColor: cardBorder,
+            backgroundColor: getCardBackground(),
             zIndex: 10 - index,
+            shadowColor: cardGlow,
           },
           animatedCardStyle,
         ]}
       >
+        {/* Glassmorphism overlay */}
+        <View style={[styles.glassOverlay, { backgroundColor: cardBackground }]} />
+        
         <View style={styles.cardContent}>
           <Text style={[styles.cardTitle, { color: cardText }]}>{card.title}</Text>
           <Text style={[styles.cardDescription, { color: cardSubtext }]}>
@@ -269,7 +318,11 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
           style={[
             styles.indicator,
             styles.likeIndicator,
-            { backgroundColor: likeIndicator, borderColor: likeText },
+            {
+              backgroundColor: likeIndicator,
+              borderColor: likeText,
+              shadowColor: likeGlow,
+            },
             animatedLikeStyle,
           ]}
         >
@@ -281,7 +334,11 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
           style={[
             styles.indicator,
             styles.dislikeIndicator,
-            { backgroundColor: dislikeIndicator, borderColor: dislikeText },
+            {
+              backgroundColor: dislikeIndicator,
+              borderColor: dislikeText,
+              shadowColor: dislikeGlow,
+            },
             animatedDislikeStyle,
           ]}
         >
@@ -293,11 +350,15 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
           style={[
             styles.indicator,
             styles.superLikeIndicator,
-            { backgroundColor: superLikeColor, borderColor: superLikeColor },
+            {
+              backgroundColor: superLikeIndicator,
+              borderColor: superLikeIndicator,
+              shadowColor: superLikeGlow,
+            },
             animatedSuperLikeStyle,
           ]}
         >
-          <Text style={[styles.indicatorText, { color: '#fff' }]}>⭐ SUPER</Text>
+          <Text style={[styles.indicatorText, { color: superLikeText }]}>⭐ SUPER</Text>
         </Animated.View>
       </Animated.View>
     </GestureDetector>
@@ -313,33 +374,41 @@ const styles = StyleSheet.create({
     height: SCREEN_HEIGHT * 0.75,
     borderRadius: 28,
     borderWidth: 0,
-    shadowColor: '#000',
     shadowOffset: {
       width: 0,
-      height: 12,
+      height: 8,
     },
-    shadowOpacity: 0.25,
-    shadowRadius: 24,
-    elevation: 16,
+    shadowRadius: 16,
+    elevation: 8,
     overflow: 'hidden',
+  },
+  glassOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 28,
   },
   cardContent: {
     flex: 1,
     padding: 32,
     justifyContent: 'center',
+    zIndex: 1,
   },
   cardTitle: {
     fontSize: 36,
-    fontWeight: '800',
+    fontWeight: '700',
     marginBottom: 16,
     textAlign: 'center',
     letterSpacing: -0.5,
   },
   cardDescription: {
-    fontSize: 18,
-    lineHeight: 28,
+    fontSize: 17,
+    lineHeight: 26,
     textAlign: 'center',
     fontWeight: '400',
+    letterSpacing: 0.1,
   },
   indicator: {
     position: 'absolute',
@@ -347,15 +416,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 10,
     borderRadius: 12,
-    borderWidth: 3,
-    shadowColor: '#000',
+    borderWidth: 2,
     shadowOffset: {
       width: 0,
       height: 4,
     },
-    shadowOpacity: 0.3,
     shadowRadius: 8,
-    elevation: 8,
+    elevation: 6,
+    zIndex: 2,
   },
   likeIndicator: {
     right: 20,
@@ -368,9 +436,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   indicatorText: {
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: 1.5,
   },
 });
 

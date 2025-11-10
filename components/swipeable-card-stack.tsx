@@ -30,11 +30,15 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
   const cardRefs = useRef<Map<string, SwipeableCardRef>>(new Map());
 
   const colorScheme = useColorScheme() ?? 'light';
-  const cardBackground = Colors[colorScheme].cardBackground;
+  const cardBackground = Colors[colorScheme].cardBackgroundSolid;
   const cardText = Colors[colorScheme].cardText;
-  const likeButtonColor = colorScheme === 'light' ? Colors.light.likeIndicator : Colors.dark.likeIndicator;
-  const dislikeButtonColor = colorScheme === 'light' ? Colors.light.dislikeIndicator : Colors.dark.dislikeIndicator;
-  const superLikeButtonColor = '#4A90E2'; // Blue for super like
+  const likeButtonColor = Colors[colorScheme].likeIndicator;
+  const dislikeButtonColor = Colors[colorScheme].dislikeIndicator;
+  const superLikeButtonColor = Colors[colorScheme].superLikeIndicator;
+  const likeGlow = Colors[colorScheme].likeGlow;
+  const dislikeGlow = Colors[colorScheme].dislikeGlow;
+  const superLikeGlow = Colors[colorScheme].superLikeGlow;
+  const cardBorder = Colors[colorScheme].cardBorder;
 
   const handleSwipeLeft = useCallback(() => {
     if (isProcessingSwipe.current || cards.length === 0) return;
@@ -129,8 +133,15 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
             You&apos;ve swiped through all the cards.
           </ThemedText>
           <TouchableOpacity
-            style={[styles.resetButton, { backgroundColor: cardBackground }]}
+            style={[
+              styles.resetButton,
+              {
+                backgroundColor: cardBackground,
+                borderColor: cardBorder,
+              },
+            ]}
             onPress={handleReset}
+            activeOpacity={0.8}
           >
             <Text style={[styles.resetButtonText, { color: cardText }]}>
               Start Over
@@ -167,7 +178,13 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
       {/* Action Buttons */}
       <View style={styles.actionButtons}>
         <TouchableOpacity
-          style={[styles.actionButton, { backgroundColor: dislikeButtonColor }]}
+          style={[
+            styles.actionButton,
+            {
+              backgroundColor: dislikeButtonColor,
+              shadowColor: dislikeGlow,
+            },
+          ]}
           onPress={() => {
             if (cards.length > 0 && !isProcessingSwipe.current) {
               const activeCardRef = cardRefs.current.get(cards[0].id);
@@ -175,12 +192,20 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
             }
           }}
           disabled={isProcessingSwipe.current || cards.length === 0}
+          activeOpacity={0.8}
         >
           <Text style={styles.actionButtonText}>✕</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionButton, { backgroundColor: superLikeButtonColor }]}
+          style={[
+            styles.actionButton,
+            styles.superLikeButton,
+            {
+              backgroundColor: superLikeButtonColor,
+              shadowColor: superLikeGlow,
+            },
+          ]}
           onPress={() => {
             if (cards.length > 0 && !isProcessingSwipe.current) {
               const activeCardRef = cardRefs.current.get(cards[0].id);
@@ -188,12 +213,19 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
             }
           }}
           disabled={isProcessingSwipe.current || cards.length === 0}
+          activeOpacity={0.8}
         >
           <Text style={styles.actionButtonText}>⭐</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionButton, { backgroundColor: likeButtonColor }]}
+          style={[
+            styles.actionButton,
+            {
+              backgroundColor: likeButtonColor,
+              shadowColor: likeGlow,
+            },
+          ]}
           onPress={() => {
             if (cards.length > 0 && !isProcessingSwipe.current) {
               const activeCardRef = cardRefs.current.get(cards[0].id);
@@ -201,6 +233,7 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
             }
           }}
           disabled={isProcessingSwipe.current || cards.length === 0}
+          activeOpacity={0.8}
         >
           <Text style={styles.actionButtonText}>♥</Text>
         </TouchableOpacity>
@@ -230,16 +263,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyTitle: {
-    fontSize: 32,
-    fontWeight: '700',
+    fontSize: 36,
+    fontWeight: '900',
     marginBottom: 16,
     textAlign: 'center',
+    letterSpacing: -0.5,
   },
   emptyText: {
     fontSize: 18,
     textAlign: 'center',
     marginBottom: 32,
-    opacity: 0.7,
+    opacity: 0.8,
+    fontWeight: '500',
   },
   actionButtons: {
     flexDirection: 'row',
@@ -255,31 +290,48 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     justifyContent: 'center',
     alignItems: 'center',
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 6,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  superLikeButton: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    shadowOpacity: 0.3,
+    shadowRadius: 14,
+    elevation: 8,
+  },
+  actionButtonText: {
+    fontSize: 28,
+    color: '#fff',
+    fontWeight: '700',
+  },
+  resetButton: {
+    paddingHorizontal: 40,
+    paddingVertical: 18,
+    borderRadius: 28,
+    marginTop: 24,
+    borderWidth: 2,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: 4,
     },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.2,
     shadowRadius: 8,
-    elevation: 8,
-  },
-  actionButtonText: {
-    fontSize: 30,
-    color: '#fff',
-    fontWeight: '700',
-  },
-  resetButton: {
-    paddingHorizontal: 32,
-    paddingVertical: 16,
-    borderRadius: 24,
-    marginTop: 20,
-    borderWidth: 1,
-    borderColor: Colors.light.cardBorder,
+    elevation: 6,
   },
   resetButtonText: {
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
 });
 

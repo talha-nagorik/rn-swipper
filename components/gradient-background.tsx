@@ -21,6 +21,7 @@ export const GradientBackground: React.FC<GradientBackgroundProps> = ({
       colors={colors}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
+      locations={[0, 0.4, 0.7, 1]}
       style={[styles.gradient, style]}
       {...props}
     >

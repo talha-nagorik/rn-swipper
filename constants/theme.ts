@@ -5,49 +5,66 @@
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
-
 type GradientColors = readonly [string, string, ...string[]];
 
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#F5F7FA',
-    backgroundGradient: ['#E8F4F8', '#F0E6FF', '#FFE5F1'] as const satisfies GradientColors,
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
-    // Pastel colors for swipeable cards
-    cardBackground: '#FFFFFF',
-    cardBorder: '#E8EAED',
-    cardShadow: 'rgba(0, 0, 0, 0.1)',
-    likeIndicator: '#B5E5CF', // Soft mint green
-    dislikeIndicator: '#FFD4D4', // Soft pink
-    likeText: '#4CAF50',
-    dislikeText: '#F44336',
-    cardText: '#2C3E50',
-    cardSubtext: '#7F8C8D',
+    text: '#2D3748',
+    background: '#FAF5FF',
+    // Light, warm gradient: Soft lavender → Soft peach → Soft cream
+    backgroundGradient: ['#FAF5FF', '#FDF2F8', '#FFF7ED', '#F0FDF4'] as const satisfies GradientColors,
+    tint: '#A78BFA',
+    icon: '#718096',
+    tabIconDefault: '#A0AEC0',
+    tabIconSelected: '#A78BFA',
+    // Light, cohesive card colors
+    cardBackground: 'rgba(255, 255, 255, 0.85)',
+    cardBackgroundSolid: 'rgba(255, 255, 255, 0.95)',
+    cardBorder: 'rgba(237, 242, 247, 0.6)',
+    cardShadow: 'rgba(0, 0, 0, 0.06)',
+    cardGlow: 'rgba(167, 139, 250, 0.12)',
+    // Soft, harmonious action colors
+    likeIndicator: '#68D391',
+    dislikeIndicator: '#FC8181',
+    superLikeIndicator: '#A78BFA',
+    likeText: '#48BB78',
+    dislikeText: '#F56565',
+    superLikeText: '#9F7AEA',
+    // Subtle glow colors
+    likeGlow: 'rgba(104, 211, 145, 0.18)',
+    dislikeGlow: 'rgba(252, 129, 129, 0.18)',
+    superLikeGlow: 'rgba(167, 139, 250, 0.22)',
+    cardText: '#2D3748',
+    cardSubtext: '#718096',
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#0F0F23',
-    backgroundGradient: ['#1a1a2e', '#16213e', '#0f3460'] as const satisfies GradientColors,
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
-    // Pastel colors for swipeable cards (dark mode)
-    cardBackground: '#1E293B',
-    cardBorder: '#334155',
-    cardShadow: 'rgba(0, 0, 0, 0.4)',
-    likeIndicator: '#4A7C59', // Darker mint green
-    dislikeIndicator: '#7A4A4A', // Darker pink
-    likeText: '#81C784',
-    dislikeText: '#E57373',
+    text: '#E2E8F0',
+    background: '#1A202C',
+    // Soft dark gradient: Warm dark → Soft dark purple → Soft dark blue
+    backgroundGradient: ['#1A202C', '#2D1B69', '#1E3A8A', '#1A202C'] as const satisfies GradientColors,
+    tint: '#C4B5FD',
+    icon: '#A0AEC0',
+    tabIconDefault: '#718096',
+    tabIconSelected: '#C4B5FD',
+    // Dark mode card colors - soft and cohesive
+    cardBackground: 'rgba(45, 55, 72, 0.7)',
+    cardBackgroundSolid: 'rgba(26, 32, 44, 0.95)',
+    cardBorder: 'rgba(255, 255, 255, 0.08)',
+    cardShadow: 'rgba(0, 0, 0, 0.3)',
+    cardGlow: 'rgba(196, 181, 253, 0.15)',
+    // Soft action colors for dark mode
+    likeIndicator: '#68D391',
+    dislikeIndicator: '#FC8181',
+    superLikeIndicator: '#C4B5FD',
+    likeText: '#48BB78',
+    dislikeText: '#F56565',
+    superLikeText: '#A78BFA',
+    // Subtle glow colors for dark mode
+    likeGlow: 'rgba(104, 211, 145, 0.2)',
+    dislikeGlow: 'rgba(252, 129, 129, 0.2)',
+    superLikeGlow: 'rgba(196, 181, 253, 0.25)',
     cardText: '#E2E8F0',
-    cardSubtext: '#94A3B8',
+    cardSubtext: '#CBD5E0',
   },
 } as const;
 
