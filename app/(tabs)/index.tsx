@@ -1,17 +1,9 @@
+import { GradientBackground } from '@/components/gradient-background';
 import { SwipeableCardStack } from '@/components/swipeable-card-stack';
-import { ThemedView } from '@/components/themed-view';
-import { Colors } from '@/constants/theme';
-import { useThemeColor } from '@/hooks/use-theme-color';
 import { sampleCards } from '@/types/card';
 import { StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function HomeScreen() {
-  const backgroundColor = useThemeColor(
-    { light: Colors.light.background, dark: Colors.dark.background },
-    'background'
-  );
-
   const handleSwipeLeft = (card: typeof sampleCards[0]) => {
     console.log('Swiped left on:', card.title);
   };
@@ -24,25 +16,25 @@ export default function HomeScreen() {
     console.log('All cards swiped!');
   };
 
+  const handleSwipeTop = (card: typeof sampleCards[0]) => {
+    console.log('Super liked:', card.title);
+  };
+
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor }]} edges={['top', 'bottom']}>
-      <ThemedView style={styles.content}>
-        <SwipeableCardStack
-          cards={sampleCards}
-          onSwipeLeft={handleSwipeLeft}
-          onSwipeRight={handleSwipeRight}
-          onEmpty={handleEmpty}
-        />
-      </ThemedView>
-    </SafeAreaView>
+    <GradientBackground style={styles.container}>
+      <SwipeableCardStack
+        cards={sampleCards}
+        onSwipeLeft={handleSwipeLeft}
+        onSwipeRight={handleSwipeRight}
+        onSwipeTop={handleSwipeTop}
+        onEmpty={handleEmpty}
+      />
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-  },
-  content: {
     flex: 1,
   },
 });

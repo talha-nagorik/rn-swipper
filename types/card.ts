@@ -55,5 +55,107 @@ export const sampleCards: Card[] = [
     description: 'The golden hues of autumn, with leaves falling gently to the ground.',
     color: '#FFDAB9', // Peach puff
   },
+  {
+    id: '9',
+    title: 'Starry Night',
+    description: 'A blanket of stars covering the night sky, creating a magical atmosphere.',
+    color: '#E6E6FA', // Lavender
+  },
+  {
+    id: '10',
+    title: 'Cherry Blossoms',
+    description: 'Delicate pink petals dancing in the spring breeze, a symbol of renewal.',
+    color: '#FFC0CB', // Pink
+  },
+  {
+    id: '11',
+    title: 'Aurora Borealis',
+    description: 'Dancing lights in the polar sky, nature&apos;s most spectacular light show.',
+    color: '#B0C4DE', // Light steel blue
+  },
+  {
+    id: '12',
+    title: 'Lavender Fields',
+    description: 'Endless rows of purple flowers creating a fragrant and peaceful landscape.',
+    color: '#E0B0FF', // Mauve
+  },
+  {
+    id: '13',
+    title: 'Coral Reef',
+    description: 'Vibrant underwater world teeming with colorful marine life and coral formations.',
+    color: '#FF7F7F', // Light coral
+  },
+  {
+    id: '14',
+    title: 'Bamboo Forest',
+    description: 'Tall green stalks swaying gently, creating a serene and meditative space.',
+    color: '#90EE90', // Light green
+  },
+  {
+    id: '15',
+    title: 'Northern Fjords',
+    description: 'Majestic cliffs and crystal-clear waters creating dramatic natural beauty.',
+    color: '#ADD8E6', // Light blue
+  },
+  {
+    id: '16',
+    title: 'Sakura Garden',
+    description: 'A peaceful garden filled with cherry blossoms, perfect for quiet reflection.',
+    color: '#FFB6D9', // Light rose
+  },
+  {
+    id: '17',
+    title: 'Misty Mountains',
+    description: 'Peaks shrouded in morning mist, creating an ethereal and mysterious landscape.',
+    color: '#D3D3D3', // Light gray
+  },
+  {
+    id: '18',
+    title: 'Sunflower Fields',
+    description: 'Golden flowers turning toward the sun, radiating warmth and happiness.',
+    color: '#FFF8DC', // Cornsilk
+  },
+  {
+    id: '19',
+    title: 'Ice Caves',
+    description: 'Glacial formations with stunning blue hues, a frozen wonderland.',
+    color: '#B0E0E6', // Powder blue
+  },
+  {
+    id: '20',
+    title: 'Rainbow Valley',
+    description: 'Colorful rock formations creating a natural rainbow across the landscape.',
+    color: '#FFE4E1', // Misty rose
+  },
+  {
+    id: '21',
+    title: 'Bamboo Grove',
+    description: 'A tranquil grove where sunlight filters through green leaves.',
+    color: '#98FB98', // Pale green
+  },
+  {
+    id: '22',
+    title: 'Crystal Lake',
+    description: 'Still waters reflecting the surrounding mountains like a perfect mirror.',
+    color: '#87CEEB', // Sky blue
+  },
+  {
+    id: '23',
+    title: 'Wildflower Meadow',
+    description: 'A carpet of colorful wildflowers swaying in the gentle breeze.',
+    color: '#FFE4B5', // Moccasin
+  },
+  {
+    id: '24',
+    title: 'Volcanic Sunset',
+    description: 'Fiery skies above volcanic peaks, nature&apos;s dramatic canvas.',
+    color: '#FFA07A', // Light salmon
+  },
+  {
+    id: '25',
+    title: 'Bioluminescent Bay',
+    description: 'Waters that glow with natural light, creating a magical nighttime experience.',
+    color: '#AFEEEE', // Pale turquoise
+  },
 ];
 

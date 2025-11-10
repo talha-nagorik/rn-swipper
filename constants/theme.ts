@@ -8,18 +8,21 @@ import { Platform } from 'react-native';
 const tintColorLight = '#0a7ea4';
 const tintColorDark = '#fff';
 
+type GradientColors = readonly [string, string, ...string[]];
+
 export const Colors = {
   light: {
     text: '#11181C',
-    background: '#fff',
+    background: '#F5F7FA',
+    backgroundGradient: ['#E8F4F8', '#F0E6FF', '#FFE5F1'] as const satisfies GradientColors,
     tint: tintColorLight,
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: tintColorLight,
     // Pastel colors for swipeable cards
-    cardBackground: '#F8F9FA',
+    cardBackground: '#FFFFFF',
     cardBorder: '#E8EAED',
-    cardShadow: 'rgba(0, 0, 0, 0.08)',
+    cardShadow: 'rgba(0, 0, 0, 0.1)',
     likeIndicator: '#B5E5CF', // Soft mint green
     dislikeIndicator: '#FFD4D4', // Soft pink
     likeText: '#4CAF50',
@@ -29,7 +32,8 @@ export const Colors = {
   },
   dark: {
     text: '#ECEDEE',
-    background: '#151718',
+    background: '#0F0F23',
+    backgroundGradient: ['#1a1a2e', '#16213e', '#0f3460'] as const satisfies GradientColors,
     tint: tintColorDark,
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
@@ -37,7 +41,7 @@ export const Colors = {
     // Pastel colors for swipeable cards (dark mode)
     cardBackground: '#1E293B',
     cardBorder: '#334155',
-    cardShadow: 'rgba(0, 0, 0, 0.3)',
+    cardShadow: 'rgba(0, 0, 0, 0.4)',
     likeIndicator: '#4A7C59', // Darker mint green
     dislikeIndicator: '#7A4A4A', // Darker pink
     likeText: '#81C784',
@@ -45,7 +49,7 @@ export const Colors = {
     cardText: '#E2E8F0',
     cardSubtext: '#94A3B8',
   },
-};
+} as const;
 
 export const Fonts = Platform.select({
   ios: {

@@ -1,27 +1,28 @@
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useThemeColor } from '@/hooks/use-theme-color';
 import { Card } from '@/types/card';
 import React from 'react';
 import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-    Extrapolate,
+    Extrapolation,
     interpolate,
-    runOnJS,
     useAnimatedStyle,
     useSharedValue,
     withSpring,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.3;
+const SWIPE_UP_THRESHOLD = -150;
 const ROTATION_MAX = 15;
 
 interface SwipeableCardProps {
   card: Card;
   onSwipeLeft?: () => void;
   onSwipeRight?: () => void;
+  onSwipeTop?: () => void;
   index: number;
   isActive: boolean;
 }
@@ -30,6 +31,7 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
   card,
   onSwipeLeft,
   onSwipeRight,
+  onSwipeTop,
   index,
   isActive,
 }) => {
@@ -38,31 +40,19 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
   const translateY = useSharedValue(0);
   const isGestureActive = useSharedValue(false);
 
-  const cardBackground = useThemeColor(
-    { light: Colors.light.cardBackground, dark: Colors.dark.cardBackground },
-    'background'
-  );
-  const cardBorder = useThemeColor(
-    { light: Colors.light.cardBorder, dark: Colors.dark.cardBorder },
-    'background'
-  );
-  const cardText = useThemeColor(
-    { light: Colors.light.cardText, dark: Colors.dark.cardText },
-    'text'
-  );
-  const cardSubtext = useThemeColor(
-    { light: Colors.light.cardSubtext, dark: Colors.dark.cardSubtext },
-    'text'
-  );
-  const likeIndicator = colorScheme === 'light' ? Colors.light.likeIndicator : Colors.dark.likeIndicator;
-  const dislikeIndicator = colorScheme === 'light' ? Colors.light.dislikeIndicator : Colors.dark.dislikeIndicator;
-  const likeText = colorScheme === 'light' ? Colors.light.likeText : Colors.dark.likeText;
-  const dislikeText = colorScheme === 'light' ? Colors.light.dislikeText : Colors.dark.dislikeText;
+  const cardBackground = Colors[colorScheme].cardBackground;
+  const cardBorder = Colors[colorScheme].cardBorder;
+  const cardText = Colors[colorScheme].cardText;
+  const cardSubtext = Colors[colorScheme].cardSubtext;
+  const likeIndicator = Colors[colorScheme].likeIndicator;
+  const dislikeIndicator = Colors[colorScheme].dislikeIndicator;
+  const likeText = Colors[colorScheme].likeText;
+  const dislikeText = Colors[colorScheme].dislikeText;
+  const superLikeColor = '#4A90E2'; // Blue for super like
 
   const panGesture = Gesture.Pan()
     .enabled(isActive)
-    .activeOffsetX([-10, 10])
-    .failOffsetY([-5, 5])
+    .minDistance(10)
     .onStart(() => {
       isGestureActive.value = true;
     })
@@ -73,16 +63,27 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
         Math.min(SCREEN_WIDTH * 1.5, event.translationX)
       );
       translateY.value = Math.max(
-        -200,
+        -SCREEN_HEIGHT * 0.5,
         Math.min(200, event.translationY)
       );
     })
     .onEnd((event) => {
       isGestureActive.value = false;
-      const shouldSwipeLeft = event.translationX < -SWIPE_THRESHOLD;
-      const shouldSwipeRight = event.translationX > SWIPE_THRESHOLD;
+      const shouldSwipeLeft = event.translationX < -SWIPE_THRESHOLD && Math.abs(event.translationY) < Math.abs(event.translationX);
+      const shouldSwipeRight = event.translationX > SWIPE_THRESHOLD && Math.abs(event.translationY) < Math.abs(event.translationX);
+      const shouldSwipeTop = event.translationY < SWIPE_UP_THRESHOLD && Math.abs(event.translationY) > Math.abs(event.translationX) * 0.5;
 
-      if (shouldSwipeLeft && onSwipeLeft) {
+      if (shouldSwipeTop && onSwipeTop) {
+        translateY.value = withSpring(-SCREEN_HEIGHT * 1.5, {
+          damping: 20,
+          stiffness: 90,
+        });
+        translateX.value = withSpring(event.translationX, {
+          damping: 20,
+          stiffness: 90,
+        });
+        scheduleOnRN(onSwipeTop);
+      } else if (shouldSwipeLeft && onSwipeLeft) {
         translateX.value = withSpring(-SCREEN_WIDTH * 1.5, {
           damping: 20,
           stiffness: 90,
@@ -91,7 +92,7 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
           damping: 20,
           stiffness: 90,
         });
-        runOnJS(onSwipeLeft)();
+        scheduleOnRN(onSwipeLeft);
       } else if (shouldSwipeRight && onSwipeRight) {
         translateX.value = withSpring(SCREEN_WIDTH * 1.5, {
           damping: 20,
@@ -101,7 +102,7 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
           damping: 20,
           stiffness: 90,
         });
-        runOnJS(onSwipeRight)();
+        scheduleOnRN(onSwipeRight);
       } else {
         translateX.value = withSpring(0, {
           damping: 20,
@@ -119,22 +120,23 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
       translateX.value,
       [-SCREEN_WIDTH, 0, SCREEN_WIDTH],
       [-ROTATION_MAX, 0, ROTATION_MAX],
-      Extrapolate.CLAMP
+      Extrapolation.CLAMP
     );
 
+    const maxTranslation = Math.max(Math.abs(translateX.value), Math.abs(translateY.value));
     const opacity = interpolate(
-      Math.abs(translateX.value),
+      maxTranslation,
       [0, SWIPE_THRESHOLD],
       [1, 0.7],
-      Extrapolate.CLAMP
+      Extrapolation.CLAMP
     );
 
     const scale = isActive
       ? interpolate(
-          Math.abs(translateX.value),
+          maxTranslation,
           [0, SWIPE_THRESHOLD],
           [1, 0.95],
-          Extrapolate.CLAMP
+          Extrapolation.CLAMP
         )
       : 0.95 - index * 0.05;
 
@@ -154,14 +156,14 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
       translateX.value,
       [0, SWIPE_THRESHOLD],
       [0, 1],
-      Extrapolate.CLAMP
+      Extrapolation.CLAMP
     );
 
     const scale = interpolate(
       translateX.value,
       [0, SWIPE_THRESHOLD],
       [0.5, 1],
-      Extrapolate.CLAMP
+      Extrapolation.CLAMP
     );
 
     return {
@@ -175,14 +177,35 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
       translateX.value,
       [-SWIPE_THRESHOLD, 0],
       [1, 0],
-      Extrapolate.CLAMP
+      Extrapolation.CLAMP
     );
 
     const scale = interpolate(
       translateX.value,
       [-SWIPE_THRESHOLD, 0],
       [1, 0.5],
-      Extrapolate.CLAMP
+      Extrapolation.CLAMP
+    );
+
+    return {
+      opacity,
+      transform: [{ scale }],
+    };
+  });
+
+  const animatedSuperLikeStyle = useAnimatedStyle(() => {
+    const opacity = interpolate(
+      translateY.value,
+      [SWIPE_UP_THRESHOLD, 0],
+      [1, 0],
+      Extrapolation.CLAMP
+    );
+
+    const scale = interpolate(
+      translateY.value,
+      [SWIPE_UP_THRESHOLD, 0],
+      [1, 0.5],
+      Extrapolation.CLAMP
     );
 
     return {
@@ -234,6 +257,18 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = React.memo(({
         >
           <Text style={[styles.indicatorText, { color: dislikeText }]}>NOPE</Text>
         </Animated.View>
+
+        {/* Super Like Indicator */}
+        <Animated.View
+          style={[
+            styles.indicator,
+            styles.superLikeIndicator,
+            { backgroundColor: superLikeColor, borderColor: superLikeColor },
+            animatedSuperLikeStyle,
+          ]}
+        >
+          <Text style={[styles.indicatorText, { color: '#fff' }]}>⭐ SUPER</Text>
+        </Animated.View>
       </Animated.View>
     </GestureDetector>
   );
@@ -244,49 +279,63 @@ SwipeableCard.displayName = 'SwipeableCard';
 const styles = StyleSheet.create({
   card: {
     position: 'absolute',
-    width: SCREEN_WIDTH - 40,
-    height: 500,
-    borderRadius: 20,
-    borderWidth: 1,
+    width: SCREEN_WIDTH - 20,
+    height: SCREEN_HEIGHT * 0.75,
+    borderRadius: 28,
+    borderWidth: 0,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 12,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 24,
+    elevation: 16,
+    overflow: 'hidden',
+  },
+  cardContent: {
+    flex: 1,
+    padding: 32,
+    justifyContent: 'center',
+  },
+  cardTitle: {
+    fontSize: 36,
+    fontWeight: '800',
+    marginBottom: 16,
+    textAlign: 'center',
+    letterSpacing: -0.5,
+  },
+  cardDescription: {
+    fontSize: 18,
+    lineHeight: 28,
+    textAlign: 'center',
+    fontWeight: '400',
+  },
+  indicator: {
+    position: 'absolute',
+    top: 50,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 3,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: 4,
     },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
     elevation: 8,
-    overflow: 'hidden',
-  },
-  cardContent: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
-  },
-  cardTitle: {
-    fontSize: 32,
-    fontWeight: '700',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  cardDescription: {
-    fontSize: 18,
-    lineHeight: 26,
-    textAlign: 'center',
-  },
-  indicator: {
-    position: 'absolute',
-    top: 40,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 3,
   },
   likeIndicator: {
     right: 20,
   },
   dislikeIndicator: {
     left: 20,
+  },
+  superLikeIndicator: {
+    top: 60,
+    alignSelf: 'center',
   },
   indicatorText: {
     fontSize: 24,

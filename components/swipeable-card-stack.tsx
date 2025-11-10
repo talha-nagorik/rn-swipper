@@ -1,6 +1,5 @@
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useThemeColor } from '@/hooks/use-theme-color';
 import { Card } from '@/types/card';
 import React, { useCallback, useRef, useState } from 'react';
 import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -15,6 +14,7 @@ interface SwipeableCardStackProps {
   cards: Card[];
   onSwipeLeft?: (card: Card) => void;
   onSwipeRight?: (card: Card) => void;
+  onSwipeTop?: (card: Card) => void;
   onEmpty?: () => void;
 }
 
@@ -22,6 +22,7 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
   cards: initialCards,
   onSwipeLeft,
   onSwipeRight,
+  onSwipeTop,
   onEmpty,
 }) => {
   const [cards, setCards] = useState<Card[]>(initialCards || []);
@@ -29,14 +30,8 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
   const isProcessingSwipe = useRef(false);
 
   const colorScheme = useColorScheme() ?? 'light';
-  const cardBackground = useThemeColor(
-    { light: Colors.light.cardBackground, dark: Colors.dark.cardBackground },
-    'background'
-  );
-  const cardText = useThemeColor(
-    { light: Colors.light.cardText, dark: Colors.dark.cardText },
-    'text'
-  );
+  const cardBackground = Colors[colorScheme].cardBackground;
+  const cardText = Colors[colorScheme].cardText;
   const likeButtonColor = colorScheme === 'light' ? Colors.light.likeIndicator : Colors.dark.likeIndicator;
   const dislikeButtonColor = colorScheme === 'light' ? Colors.light.dislikeIndicator : Colors.dark.dislikeIndicator;
 
@@ -81,6 +76,27 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
       isProcessingSwipe.current = false;
     }, 300);
   }, [cards, onSwipeRight, onEmpty]);
+
+  const handleSwipeTop = useCallback(() => {
+    if (isProcessingSwipe.current || cards.length === 0) return;
+    
+    isProcessingSwipe.current = true;
+    const swipedCard = cards[0];
+    const remainingCards = cards.slice(1);
+    
+    setSwipedCards((prev) => [...prev, swipedCard]);
+    
+    setTimeout(() => {
+      setCards(remainingCards);
+      if (onSwipeTop) {
+        onSwipeTop(swipedCard);
+      }
+      if (remainingCards.length === 0 && onEmpty) {
+        onEmpty();
+      }
+      isProcessingSwipe.current = false;
+    }, 300);
+  }, [cards, onSwipeTop, onEmpty]);
 
   const handleUndo = useCallback(() => {
     if (swipedCards.length === 0 || isProcessingSwipe.current) return;
@@ -152,6 +168,7 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
             isActive={index === 0}
             onSwipeLeft={handleSwipeLeft}
             onSwipeRight={handleSwipeRight}
+            onSwipeTop={handleSwipeTop}
           />
         ))}
       </View>
@@ -172,7 +189,7 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
             onPress={handleUndo}
             disabled={isProcessingSwipe.current}
           >
-            <Text style={styles.actionButtonText}>↶</Text>
+            <Text style={[styles.actionButtonText, styles.undoButtonText]}>↶</Text>
           </TouchableOpacity>
         )}
 
@@ -195,11 +212,10 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 60,
   },
   cardContainer: {
     width: SCREEN_WIDTH,
-    height: 500,
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -225,35 +241,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 20,
-    marginTop: 40,
-    paddingBottom: 40,
+    gap: 24,
+    marginTop: 32,
+    paddingBottom: 32,
   },
   actionButton: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
-      height: 2,
+      height: 4,
     },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
   },
   undoButton: {
-    backgroundColor: '#D3D3D3',
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
   },
   actionButtonText: {
-    fontSize: 28,
+    fontSize: 30,
     color: '#fff',
-    fontWeight: '600',
+    fontWeight: '700',
+  },
+  undoButtonText: {
+    color: '#fff',
+    fontSize: 26,
   },
   resetButton: {
     paddingHorizontal: 32,
