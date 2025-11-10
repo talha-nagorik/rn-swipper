@@ -16,6 +16,16 @@ export const Colors = {
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: tintColorLight,
+    // Pastel colors for swipeable cards
+    cardBackground: '#F8F9FA',
+    cardBorder: '#E8EAED',
+    cardShadow: 'rgba(0, 0, 0, 0.08)',
+    likeIndicator: '#B5E5CF', // Soft mint green
+    dislikeIndicator: '#FFD4D4', // Soft pink
+    likeText: '#4CAF50',
+    dislikeText: '#F44336',
+    cardText: '#2C3E50',
+    cardSubtext: '#7F8C8D',
   },
   dark: {
     text: '#ECEDEE',
@@ -24,6 +34,16 @@ export const Colors = {
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
+    // Pastel colors for swipeable cards (dark mode)
+    cardBackground: '#1E293B',
+    cardBorder: '#334155',
+    cardShadow: 'rgba(0, 0, 0, 0.3)',
+    likeIndicator: '#4A7C59', // Darker mint green
+    dislikeIndicator: '#7A4A4A', // Darker pink
+    likeText: '#81C784',
+    dislikeText: '#E57373',
+    cardText: '#E2E8F0',
+    cardSubtext: '#94A3B8',
   },
 };
 
