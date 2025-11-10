@@ -1,8 +1,18 @@
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import {
+    CARD_DIMENSIONS,
+    GESTURE_MIN_DISTANCE,
+    ROTATION_MAX,
+    SCREEN_DIMENSIONS,
+    SPRING_CONFIG,
+    SWIPE_MULTIPLIERS,
+    SWIPE_THRESHOLD,
+    SWIPE_UP_THRESHOLD,
+} from '@/constants/swipe';
+import { useCardColors } from '@/hooks/use-card-colors';
 import { Card } from '@/types/card';
+import { clampTranslation, shouldSwipeLeft, shouldSwipeRight, shouldSwipeTop } from '@/utils/swipe-utils';
 import React, { forwardRef, useCallback, useImperativeHandle } from 'react';
-import { Dimensions, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
     Extrapolation,
@@ -13,10 +23,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.3;
-const SWIPE_UP_THRESHOLD = -150;
-const ROTATION_MAX = 15;
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = SCREEN_DIMENSIONS;
 
 interface SwipeableCardProps {
   card: Card;
@@ -41,62 +48,30 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
   index,
   isActive,
 }, ref) => {
-  const colorScheme = useColorScheme() ?? 'light';
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const isGestureActive = useSharedValue(false);
-
-  const cardBackground = Colors[colorScheme].cardBackground;
-  const cardText = Colors[colorScheme].cardText;
-  const cardSubtext = Colors[colorScheme].cardSubtext;
-  const cardGlow = Colors[colorScheme].cardGlow;
-  const likeIndicator = Colors[colorScheme].likeIndicator;
-  const dislikeIndicator = Colors[colorScheme].dislikeIndicator;
-  const superLikeIndicator = Colors[colorScheme].superLikeIndicator;
-  const likeText = Colors[colorScheme].likeText;
-  const dislikeText = Colors[colorScheme].dislikeText;
-  const superLikeText = Colors[colorScheme].superLikeText;
-  const likeGlow = Colors[colorScheme].likeGlow;
-  const dislikeGlow = Colors[colorScheme].dislikeGlow;
-  const superLikeGlow = Colors[colorScheme].superLikeGlow;
+  const colors = useCardColors();
 
   const performSwipeTop = useCallback(() => {
-    translateY.value = withSpring(-SCREEN_HEIGHT * 1.5, {
-      damping: 20,
-      stiffness: 90,
-    });
-    translateX.value = withSpring(0, {
-      damping: 20,
-      stiffness: 90,
-    });
+    translateY.value = withSpring(-SCREEN_HEIGHT * SWIPE_MULTIPLIERS.vertical, SPRING_CONFIG);
+    translateX.value = withSpring(0, SPRING_CONFIG);
     if (onSwipeTop) {
       scheduleOnRN(onSwipeTop);
     }
   }, [onSwipeTop, translateX, translateY]);
 
   const performSwipeLeft = useCallback(() => {
-    translateX.value = withSpring(-SCREEN_WIDTH * 1.5, {
-      damping: 20,
-      stiffness: 90,
-    });
-    translateY.value = withSpring(0, {
-      damping: 20,
-      stiffness: 90,
-    });
+    translateX.value = withSpring(-SCREEN_WIDTH * SWIPE_MULTIPLIERS.horizontal, SPRING_CONFIG);
+    translateY.value = withSpring(0, SPRING_CONFIG);
     if (onSwipeLeft) {
       scheduleOnRN(onSwipeLeft);
     }
   }, [onSwipeLeft, translateX, translateY]);
 
   const performSwipeRight = useCallback(() => {
-    translateX.value = withSpring(SCREEN_WIDTH * 1.5, {
-      damping: 20,
-      stiffness: 90,
-    });
-    translateY.value = withSpring(0, {
-      damping: 20,
-      stiffness: 90,
-    });
+    translateX.value = withSpring(SCREEN_WIDTH * SWIPE_MULTIPLIERS.horizontal, SPRING_CONFIG);
+    translateY.value = withSpring(0, SPRING_CONFIG);
     if (onSwipeRight) {
       scheduleOnRN(onSwipeRight);
     }
@@ -110,42 +85,34 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
 
   const panGesture = Gesture.Pan()
     .enabled(isActive)
-    .minDistance(10)
+    .minDistance(GESTURE_MIN_DISTANCE)
     .onStart(() => {
       isGestureActive.value = true;
     })
     .onUpdate((event) => {
-      // Clamp translation to prevent extreme values
-      translateX.value = Math.max(
-        -SCREEN_WIDTH * 1.5,
-        Math.min(SCREEN_WIDTH * 1.5, event.translationX)
+      translateX.value = clampTranslation(
+        event.translationX,
+        -SCREEN_WIDTH * SWIPE_MULTIPLIERS.horizontal,
+        SCREEN_WIDTH * SWIPE_MULTIPLIERS.horizontal
       );
-      translateY.value = Math.max(
-        -SCREEN_HEIGHT * 0.5,
-        Math.min(200, event.translationY)
+      translateY.value = clampTranslation(
+        event.translationY,
+        -SCREEN_HEIGHT * SWIPE_MULTIPLIERS.verticalDown,
+        SWIPE_MULTIPLIERS.verticalDownMax
       );
     })
     .onEnd((event) => {
       isGestureActive.value = false;
-      const shouldSwipeLeft = event.translationX < -SWIPE_THRESHOLD && Math.abs(event.translationY) < Math.abs(event.translationX);
-      const shouldSwipeRight = event.translationX > SWIPE_THRESHOLD && Math.abs(event.translationY) < Math.abs(event.translationX);
-      const shouldSwipeTop = event.translationY < SWIPE_UP_THRESHOLD && Math.abs(event.translationY) > Math.abs(event.translationX) * 0.5;
 
-      if (shouldSwipeTop && onSwipeTop) {
+      if (shouldSwipeTop(event.translationX, event.translationY) && onSwipeTop) {
         performSwipeTop();
-      } else if (shouldSwipeLeft && onSwipeLeft) {
+      } else if (shouldSwipeLeft(event.translationX, event.translationY) && onSwipeLeft) {
         performSwipeLeft();
-      } else if (shouldSwipeRight && onSwipeRight) {
+      } else if (shouldSwipeRight(event.translationX, event.translationY) && onSwipeRight) {
         performSwipeRight();
       } else {
-        translateX.value = withSpring(0, {
-          damping: 20,
-          stiffness: 90,
-        });
-        translateY.value = withSpring(0, {
-          damping: 20,
-          stiffness: 90,
-        });
+        translateX.value = withSpring(0, SPRING_CONFIG);
+        translateY.value = withSpring(0, SPRING_CONFIG);
       }
     });
 
@@ -165,6 +132,7 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
       Extrapolation.CLAMP
     );
 
+    // Scale down inactive cards based on their position in the stack
     const scale = isActive
       ? interpolate(
           maxTranslation,
@@ -281,13 +249,8 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
     };
   });
 
-  // Create glassmorphism background - blend card color with glass effect
   const getCardBackground = () => {
-    if (card.color) {
-      // If card has a color, use it with glassmorphism overlay
-      return card.color;
-    }
-    return cardBackground;
+    return card.color ?? colors.cardBackground;
   };
 
   return (
@@ -298,67 +261,63 @@ export const SwipeableCard = React.memo(forwardRef<SwipeableCardRef, SwipeableCa
           {
             backgroundColor: getCardBackground(),
             zIndex: 10 - index,
-            shadowColor: cardGlow,
+            shadowColor: colors.cardGlow,
           },
           animatedCardStyle,
         ]}
       >
-        {/* Glassmorphism overlay */}
-        <View style={[styles.glassOverlay, { backgroundColor: cardBackground }]} />
+        <View style={[styles.glassOverlay, { backgroundColor: colors.cardBackground }]} />
         
         <View style={styles.cardContent}>
-          <Text style={[styles.cardTitle, { color: cardText }]}>{card.title}</Text>
-          <Text style={[styles.cardDescription, { color: cardSubtext }]}>
+          <Text style={[styles.cardTitle, { color: colors.cardText }]}>{card.title}</Text>
+          <Text style={[styles.cardDescription, { color: colors.cardSubtext }]}>
             {card.description}
           </Text>
         </View>
 
-        {/* Like Indicator */}
         <Animated.View
           style={[
             styles.indicator,
             styles.likeIndicator,
             {
-              backgroundColor: likeIndicator,
-              borderColor: likeText,
-              shadowColor: likeGlow,
+              backgroundColor: colors.likeIndicator,
+              borderColor: colors.likeText,
+              shadowColor: colors.likeGlow,
             },
             animatedLikeStyle,
           ]}
         >
-          <Text style={[styles.indicatorText, { color: likeText }]}>LIKE</Text>
+          <Text style={[styles.indicatorText, { color: colors.likeText }]}>LIKE</Text>
         </Animated.View>
 
-        {/* Dislike Indicator */}
         <Animated.View
           style={[
             styles.indicator,
             styles.dislikeIndicator,
             {
-              backgroundColor: dislikeIndicator,
-              borderColor: dislikeText,
-              shadowColor: dislikeGlow,
+              backgroundColor: colors.dislikeIndicator,
+              borderColor: colors.dislikeText,
+              shadowColor: colors.dislikeGlow,
             },
             animatedDislikeStyle,
           ]}
         >
-          <Text style={[styles.indicatorText, { color: dislikeText }]}>NOPE</Text>
+          <Text style={[styles.indicatorText, { color: colors.dislikeText }]}>NOPE</Text>
         </Animated.View>
 
-        {/* Super Like Indicator */}
         <Animated.View
           style={[
             styles.indicator,
             styles.superLikeIndicator,
             {
-              backgroundColor: superLikeIndicator,
-              borderColor: superLikeIndicator,
-              shadowColor: superLikeGlow,
+              backgroundColor: colors.superLikeIndicator,
+              borderColor: colors.superLikeIndicator,
+              shadowColor: colors.superLikeGlow,
             },
             animatedSuperLikeStyle,
           ]}
         >
-          <Text style={[styles.indicatorText, { color: superLikeText }]}>⭐ SUPER</Text>
+          <Text style={[styles.indicatorText, { color: colors.superLikeText }]}>⭐ SUPER</Text>
         </Animated.View>
       </Animated.View>
     </GestureDetector>
@@ -370,9 +329,9 @@ SwipeableCard.displayName = 'SwipeableCard';
 const styles = StyleSheet.create({
   card: {
     position: 'absolute',
-    width: SCREEN_WIDTH - 20,
-    height: SCREEN_HEIGHT * 0.75,
-    borderRadius: 28,
+    width: CARD_DIMENSIONS.width,
+    height: CARD_DIMENSIONS.height,
+    borderRadius: CARD_DIMENSIONS.borderRadius,
     borderWidth: 0,
     shadowOffset: {
       width: 0,
@@ -388,7 +347,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderRadius: 28,
+    borderRadius: CARD_DIMENSIONS.borderRadius,
   },
   cardContent: {
     flex: 1,

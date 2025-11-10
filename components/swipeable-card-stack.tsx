@@ -1,14 +1,14 @@
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { MAX_VISIBLE_CARDS, SCREEN_DIMENSIONS } from '@/constants/swipe';
+import { useCardColors } from '@/hooks/use-card-colors';
+import { useSwipeableStack } from '@/hooks/use-swipeable-stack';
 import { Card } from '@/types/card';
-import React, { useCallback, useRef, useState } from 'react';
-import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useRef } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SwipeableCard, SwipeableCardRef } from './swipeable-card';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const MAX_VISIBLE_CARDS = 3;
+const { width: SCREEN_WIDTH } = SCREEN_DIMENSIONS;
 
 interface SwipeableCardStackProps {
   cards: Card[];
@@ -25,82 +25,23 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
   onSwipeTop,
   onEmpty,
 }) => {
-  const [cards, setCards] = useState<Card[]>(initialCards || []);
-  const isProcessingSwipe = useRef(false);
   const cardRefs = useRef<Map<string, SwipeableCardRef>>(new Map());
+  const colors = useCardColors();
 
-  const colorScheme = useColorScheme() ?? 'light';
-  const cardBackground = Colors[colorScheme].cardBackgroundSolid;
-  const cardText = Colors[colorScheme].cardText;
-  const likeButtonColor = Colors[colorScheme].likeIndicator;
-  const dislikeButtonColor = Colors[colorScheme].dislikeIndicator;
-  const superLikeButtonColor = Colors[colorScheme].superLikeIndicator;
-  const likeGlow = Colors[colorScheme].likeGlow;
-  const dislikeGlow = Colors[colorScheme].dislikeGlow;
-  const superLikeGlow = Colors[colorScheme].superLikeGlow;
-  const cardBorder = Colors[colorScheme].cardBorder;
-
-  const handleSwipeLeft = useCallback(() => {
-    if (isProcessingSwipe.current || cards.length === 0) return;
-    
-    isProcessingSwipe.current = true;
-    const swipedCard = cards[0];
-    const remainingCards = cards.slice(1);
-    
-    setTimeout(() => {
-      setCards(remainingCards);
-      if (onSwipeLeft) {
-        onSwipeLeft(swipedCard);
-      }
-      if (remainingCards.length === 0 && onEmpty) {
-        onEmpty();
-      }
-      isProcessingSwipe.current = false;
-    }, 300);
-  }, [cards, onSwipeLeft, onEmpty]);
-
-  const handleSwipeRight = useCallback(() => {
-    if (isProcessingSwipe.current || cards.length === 0) return;
-    
-    isProcessingSwipe.current = true;
-    const swipedCard = cards[0];
-    const remainingCards = cards.slice(1);
-    
-    setTimeout(() => {
-      setCards(remainingCards);
-      if (onSwipeRight) {
-        onSwipeRight(swipedCard);
-      }
-      if (remainingCards.length === 0 && onEmpty) {
-        onEmpty();
-      }
-      isProcessingSwipe.current = false;
-    }, 300);
-  }, [cards, onSwipeRight, onEmpty]);
-
-  const handleSwipeTop = useCallback(() => {
-    if (isProcessingSwipe.current || cards.length === 0) return;
-    
-    isProcessingSwipe.current = true;
-    const swipedCard = cards[0];
-    const remainingCards = cards.slice(1);
-    
-    setTimeout(() => {
-      setCards(remainingCards);
-      if (onSwipeTop) {
-        onSwipeTop(swipedCard);
-      }
-      if (remainingCards.length === 0 && onEmpty) {
-        onEmpty();
-      }
-      isProcessingSwipe.current = false;
-    }, 300);
-  }, [cards, onSwipeTop, onEmpty]);
-
-  const handleReset = useCallback(() => {
-    if (isProcessingSwipe.current) return;
-    setCards(initialCards);
-  }, [initialCards]);
+  const {
+    cards,
+    isProcessing,
+    handleSwipeLeft,
+    handleSwipeRight,
+    handleSwipeTop,
+    handleReset,
+  } = useSwipeableStack({
+    initialCards,
+    onSwipeLeft,
+    onSwipeRight,
+    onSwipeTop,
+    onEmpty,
+  });
 
   const visibleCards = React.useMemo(
     () => cards.slice(0, MAX_VISIBLE_CARDS),
@@ -136,14 +77,14 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
             style={[
               styles.resetButton,
               {
-                backgroundColor: cardBackground,
-                borderColor: cardBorder,
+                backgroundColor: colors.cardBackgroundSolid,
+                borderColor: colors.cardBorder,
               },
             ]}
             onPress={handleReset}
             activeOpacity={0.8}
           >
-            <Text style={[styles.resetButtonText, { color: cardText }]}>
+            <Text style={[styles.resetButtonText, { color: colors.cardText }]}>
               Start Over
             </Text>
           </TouchableOpacity>
@@ -181,17 +122,17 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
           style={[
             styles.actionButton,
             {
-              backgroundColor: dislikeButtonColor,
-              shadowColor: dislikeGlow,
+              backgroundColor: colors.dislikeIndicator,
+              shadowColor: colors.dislikeGlow,
             },
           ]}
           onPress={() => {
-            if (cards.length > 0 && !isProcessingSwipe.current) {
+            if (cards.length > 0 && !isProcessing) {
               const activeCardRef = cardRefs.current.get(cards[0].id);
               activeCardRef?.swipeLeft();
             }
           }}
-          disabled={isProcessingSwipe.current || cards.length === 0}
+          disabled={isProcessing || cards.length === 0}
           activeOpacity={0.8}
         >
           <Text style={styles.actionButtonText}>✕</Text>
@@ -202,17 +143,17 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
             styles.actionButton,
             styles.superLikeButton,
             {
-              backgroundColor: superLikeButtonColor,
-              shadowColor: superLikeGlow,
+              backgroundColor: colors.superLikeIndicator,
+              shadowColor: colors.superLikeGlow,
             },
           ]}
           onPress={() => {
-            if (cards.length > 0 && !isProcessingSwipe.current) {
+            if (cards.length > 0 && !isProcessing) {
               const activeCardRef = cardRefs.current.get(cards[0].id);
               activeCardRef?.swipeTop();
             }
           }}
-          disabled={isProcessingSwipe.current || cards.length === 0}
+          disabled={isProcessing || cards.length === 0}
           activeOpacity={0.8}
         >
           <Text style={styles.actionButtonText}>⭐</Text>
@@ -222,17 +163,17 @@ export const SwipeableCardStack: React.FC<SwipeableCardStackProps> = React.memo(
           style={[
             styles.actionButton,
             {
-              backgroundColor: likeButtonColor,
-              shadowColor: likeGlow,
+              backgroundColor: colors.likeIndicator,
+              shadowColor: colors.likeGlow,
             },
           ]}
           onPress={() => {
-            if (cards.length > 0 && !isProcessingSwipe.current) {
+            if (cards.length > 0 && !isProcessing) {
               const activeCardRef = cardRefs.current.get(cards[0].id);
               activeCardRef?.swipeRight();
             }
           }}
-          disabled={isProcessingSwipe.current || cards.length === 0}
+          disabled={isProcessing || cards.length === 0}
           activeOpacity={0.8}
         >
           <Text style={styles.actionButtonText}>♥</Text>
